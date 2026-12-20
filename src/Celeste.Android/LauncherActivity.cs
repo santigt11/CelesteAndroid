@@ -29,7 +29,7 @@ namespace CelesteAndroid
 		MainLauncher = true,
 		Exported = true,
 		Theme = "@style/Theme.Celeste",
-		ScreenOrientation = ScreenOrientation.Landscape,
+		ScreenOrientation = ScreenOrientation.UserLandscape,
 		LaunchMode = LaunchMode.SingleTop,
 		ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout
 			| ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.Navigation)]
@@ -55,7 +55,7 @@ namespace CelesteAndroid
 		protected override void OnCreate(Bundle? savedInstanceState)
 		{
 			base.OnCreate(savedInstanceState);
-			RequestedOrientation = ScreenOrientation.Landscape;
+			RequestedOrientation = ScreenOrientation.UserLandscape;
 			PublishShortcuts();
 			settingsRequested = Intent?.Action == ActionSettings;
 

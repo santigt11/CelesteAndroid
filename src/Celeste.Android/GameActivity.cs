@@ -24,7 +24,7 @@ namespace CelesteAndroid
 		Process = ":game",
 		Exported = false,
 		Theme = "@style/Theme.Celeste",
-		ScreenOrientation = ScreenOrientation.Landscape,
+		ScreenOrientation = ScreenOrientation.UserLandscape,
 		LaunchMode = LaunchMode.SingleTask,
 		HardwareAccelerated = true,
 		ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout
@@ -54,8 +54,11 @@ namespace CelesteAndroid
 		protected override void OnCreate(Bundle? savedInstanceState)
 		{
 			base.OnCreate(savedInstanceState);
-			// Também ignora a trava de rotação em retrato do sistema durante o jogo.
-			RequestedOrientation = ScreenOrientation.Landscape;
+			// Paisagem nos dois sentidos respeitando o giro automático do sistema (UserLandscape):
+			// com o giro ligado, alterna entre os dois lados horizontais conforme o sensor; com o
+			// giro travado, fica na horizontal e o sistema pode oferecer o botão de girar. Nunca
+			// vai para retrato.
+			RequestedOrientation = ScreenOrientation.UserLandscape;
 			supportedFps = BuildSupportedFps();
 			Log.Info(LogTag, "FPS Limit options: " + string.Join(",", supportedFps));
 			int startFps = NormalizeFps(LauncherPrefs.FpsLimit(this), supportedFps);
@@ -114,12 +117,13 @@ namespace CelesteAndroid
 		/// </summary>
 		/// <summary>
 		/// O FNA define SDL_ORIENTATIONS="LandscapeLeft LandscapeRight Portrait" por conta própria,
-		/// e o SDL traduz isso para USER_LANDSCAPE (que respeita a trava de retrato do sistema).
-		/// Ignoramos o pedido do SDL e pedimos sempre a paisagem fixa (SCREEN_ORIENTATION_LANDSCAPE).
+		/// e o SDL traduz isso para FULL_USER (que permite retrato). Ignoramos o pedido do SDL e
+		/// pedimos sempre UserLandscape: só os dois lados horizontais, respeitando o giro
+		/// automático/trava de rotação do sistema.
 		/// </summary>
 		public override void SetOrientationBis(int width, int height, bool resizable, string? hint)
 		{
-			RequestedOrientation = ScreenOrientation.Landscape;
+			RequestedOrientation = ScreenOrientation.UserLandscape;
 		}
 
 		public override bool DispatchKeyEvent(KeyEvent? e)
@@ -430,10 +434,11 @@ namespace CelesteAndroid
 				UseCustomVulkanDriver();
 			}
 
-			// Só paisagem, mesmo com a rotação automática desligada ou travada em retrato
-			// (issues #4 e #8). Um único LandscapeLeft faz o SDL pedir SCREEN_ORIENTATION_LANDSCAPE
-			// (fixo); os dois lados viram USER_LANDSCAPE e voltam a respeitar a trava do sistema.
-			SDL3.SDL.SDL_SetHint("SDL_ORIENTATIONS", "LandscapeLeft");
+			// Só paisagem, mas nos dois sentidos conforme o giro automático do sistema (issues #4
+			// e #8 e controle virado para o outro lado). O FNA depois sobrescreve esta dica
+			// incluindo Portrait, então quem fixa a orientação é o override de SetOrientationBis
+			// (UserLandscape), que nunca permite retrato.
+			SDL3.SDL.SDL_SetHint("SDL_ORIENTATIONS", "LandscapeLeft LandscapeRight");
 
 			// Cultura invariante (issue #2): alguns pontos do jogo leem/escrevem números com a
 			// cultura do sistema, e com o aparelho em árabe isso derruba o jogo na abertura. No PC o
